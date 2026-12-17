@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jero</title>
+<meta name="claude:search" content="Interactive 3D viewer and servo simulator for Jero, a small desk companion robot mascot with a screen face, ball shoulders, gripper hands and servo legs. Play motion presets such as waving, looking around, dancing and walking, or drag twelve sliders to move each servo by hand. Glossy toy product look on a warm peach background with a spec list.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F6D9C2,#2A1F1A);--panel:light-dark(#FFF6EC,#3A2C25);--ink:light-dark(#1E2A36,#FFF1E6);--mute:light-dark(#5B5048,#D9C3B3);--teal:#1F7A72;--orange:#E8673A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{max-width:1240px;margin:0 auto;padding:20px 16px 0;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-size:44px}header p{margin:0;color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative}
+#view{width:100%;height:min(64vh,620px);display:block;border-radius:22px;touch-action:none;cursor:grab}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+button[aria-pressed=true]{background:var(--teal);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.lbl{font-size:14px;color:var(--mute);margin:16px 0 0}
+</style>
+<header><h1>Jero</h1><p>Maskot Jeroan Gadget · simulator 12 servo</p></header>
+<div class="wrap">
+<div class="stage"><canvas id="view" aria-label="Model 3D Jero, seret untuk memutar"></canvas><div id="load">Memuat model 3D…</div>
+<p class="lbl">Animasi</p>
+<div class="row" id="anims"></div>
+<p class="lbl">Tampilan</p>
+<div class="row">
+<button id="b-spin" aria-pressed="true">Putar otomatis</button>
+<button id="b-hs" aria-pressed="false">Headset EEG</button>
+<button data-face="senang" aria-pressed="true">Senang</button>
+<button data-face="kaget" aria-pressed="false">Kaget</button>
+<button data-face="ngantuk" aria-pressed="false">Ngantuk</button>
+<button data-face="aha" aria-pressed="false">Aha!</button>
+</div>
+</div>
+<style>
+.servos{background:var(--panel);border-radius:22px;padding:16px 18px}
+.servos h2{font-size:24px}.servos header{padding:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sv{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:2px 10px;align-items:center;margin-top:10px}
+.sv label{font-size:14px}.sv label b{color:var(--teal);font-weight:600;margin-right:6px}
+.sv output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute)}
+.sv input{grid-column:1/-1;width:100%;height:28px;accent-color:var(--teal)}
+#mode{font-size:13px;color:var(--mute);margin:6px 0 0}
+</style>
+<section class="servos" aria-label="Slider servo">
+<header><h2>Servo</h2><button id="b-reset">Reset pose</button></header>
+<p id="mode">Mode manual: geser slider untuk menggerakkan servo.</p>
+<div id="sliders"></div>
+</section>
+</div>
+<style>
+.specs{max-width:1240px;margin:24px auto 40px;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.specs div{background:var(--panel);border-radius:18px;padding:16px 18px}
+.specs b{display:block;font:800 26px "Red Hat Display",sans-serif;color:var(--teal)}
+.specs span{color:var(--mute);font-size:15px}
+</style>
+<section class="specs">
+<div><b>±23 cm</b><span>tinggi versi nyata (1:2 dari model animasi)</span></div>
+<div><b>12 servo</b><span>leher 2, bahu bola 4 (ayun + angkat), capit 2, pinggul 2, pergelangan kaki 2</span></div>
+<div><b>ESP32-S3 + 4,3"</b><span>wajah layar 800×480 dengan mikrofon dan audio untuk suara AI</span></div>
+<div><b>Jendela "jeroan"</b><span>papan sirkuit terlihat lewat kaca di dada, ciri khas Jero</span></div>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const cv = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const C = { cream: '#FFF6EC', orange: '#E8673A', ink: '#1E2A36', teal: '#1F7A72' };
+const mat = (c, r = 0.55, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: 0.3, ...o });
+const add = (geo, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
+const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r);
+const jero = new THREE.Group();  scene.add(jero);
+const gloss = (c, r = 0.22) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 0.5 });
+const cream = gloss(C.cream), orange = gloss(C.orange, 0.3), teal = gloss(C.teal, 0.3), ink = mat(C.ink, 0.4);
+const metal = mat('#3A4652', 0.3, { metalness: 0.7 });
+const smoke = new THREE.MeshPhysicalMaterial({ color: '#0E161D', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.8 });
+const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+// legs: the hip servos live inside the body. Each leg is a round column that rises into a dark socket in
+// the flat underside and turns there (round, because it rotates). The ankle servo sits in a housing at the
+// bottom of the leg; its horn, on the front, drives a mount on top of the foot.
+const leg = {};
+[['L', -1], ['R', 1]].forEach(([s, d]) => {
+  add(new THREE.TorusGeometry(0.023, 0.004, 10, 32).rotateX(Math.PI / 2), ink, d * 0.042, 0.0855, 0, jero);   // socket rim
+  add(new THREE.CylinderGeometry(0.023, 0.023, 0.003, 32), ink, d * 0.042, 0.0862, 0, jero);                 // socket recess
+  const hp = new THREE.Group(); hp.position.set(d * 0.042, 0.085, 0); jero.add(hp);
+  add(new THREE.CylinderGeometry(0.019, 0.019, 0.036, 32), cream, 0, -0.014, 0, hp);         // leg column
+  add(new THREE.TorusGeometry(0.0195, 0.003, 8, 32).rotateX(Math.PI / 2), teal, 0, -0.009, 0, hp);   // accent ring
+  add(rbox(0.036, 0.026, 0.042, 0.009), cream, 0, -0.04, 0, hp);                             // ankle servo housing
+  const kn = new THREE.Group(); kn.position.set(0, -0.052, 0); hp.add(kn);
+  add(new THREE.CylinderGeometry(0.01, 0.01, 0.004, 20).rotateX(Math.PI / 2), metal, 0, 0.011, 0.022, kn);   // ankle horn
+  add(rbox(0.026, 0.01, 0.044, 0.004), ink, 0, -0.004, 0, kn);                               // foot mount
+  add(rbox(0.08, 0.018, 0.12, 0.008), cream, 0, -0.018, 0.012, kn);                          // foot
+  add(rbox(0.082, 0.007, 0.122, 0.003), orange, 0, -0.03, 0.012, kn);                        // rubber sole
+  leg[s] = { hp, kn };
+});
+// body: a rounded pod, slightly narrower at the bottom
+const bodyGeo = lathe([[0, 0], [0.066, 0], [0.076, 0.006], [0.082, 0.035], [0.088, 0.1], [0.086, 0.135], [0.07, 0.158], [0.04, 0.166], [0, 0.168]]);
+bodyGeo.scale(1, 1, 0.82);
+const body = add(bodyGeo, cream, 0, 0.085, 0, jero);
+add(new THREE.TorusGeometry(0.083, 0.005, 10, 64).rotateX(Math.PI / 2).scale(1, 1, 0.82), teal, 0, 0.135, 0, jero);   // seam
+const win = new THREE.Group(); win.position.set(0, 0.185, 0.07); win.rotation.x = -0.06; jero.add(win);
+add(new THREE.TorusGeometry(0.032, 0.005, 12, 48), orange, 0, 0, 0.006, win);
+add(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 40).rotateX(Math.PI / 2), mat('#2F8F5B', 0.5), 0, 0, 0, win);
+[[-0.01, 0.008, 0.014], [0.011, -0.008, 0.011]].forEach(([x, y, sz]) => add(rbox(sz, sz, 0.005, 0.002), ink, x, y, 0.004, win));
+add(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 40).rotateX(Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#203040', roughness: 0.05, transparent: true, opacity: 0.35 }), 0, 0, 0.008, win);
+// back: a tiny charging port
+add(rbox(0.03, 0.01, 0.01, 0.004), ink, 0, 0.13, -0.07, jero);
+// arms: short paddles on ring joints
+const arm = {};
+[['L', -1], ['R', 1]].forEach(([s, d]) => {
+  const sh = new THREE.Group(); sh.position.set(d * 0.088, 0.205, 0); jero.add(sh);
+  // a two-axis ball shoulder, the way finished robots hide their mechanics: both servos sit inside a smooth
+  // shoulder ball; outside you only see a thin dark seam where the ball meets the body and where the arm leaves it.
+  add(new THREE.TorusGeometry(0.024, 0.0025, 10, 40).rotateY(Math.PI / 2), ink, d * 0.002, 0, 0, sh);    // seam at the body
+  const el = new THREE.Group(); el.position.set(d * 0.018, 0, 0); sh.add(el);                            // pitch (x axis)
+  add(new THREE.SphereGeometry(0.03, 40, 28), cream, 0, 0, 0, el);                                       // shoulder ball
+  const rl = new THREE.Group(); el.add(rl);                                                              // roll (z axis), at the ball centre
+  add(new THREE.TorusGeometry(0.0175, 0.002, 8, 32).rotateX(Math.PI / 2), ink, 0, -0.026, 0, rl);       // seam where the arm leaves
+  const ua = add(lathe([[0, 0], [0.0165, 0.002], [0.018, 0.02], [0.0165, 0.05], [0.0145, 0.06], [0, 0.062]], 32), cream, 0, -0.074, 0, rl);   // upper arm
+  const hd = new THREE.Group(); hd.position.set(0, -0.076, 0); rl.add(hd);
+  // a two-jaw gripper instead of a round hand
+  add(new THREE.CylinderGeometry(0.015, 0.015, 0.01, 24), metal, 0, 0.004, 0, hd);
+  add(rbox(0.04, 0.02, 0.028, 0.008), orange, 0, -0.008, 0, hd);
+  const jaws = [-1, 1].map((k) => {
+    const j = new THREE.Group(); j.position.set(k * 0.013, -0.017, 0); hd.add(j);
+    add(rbox(0.009, 0.034, 0.02, 0.004), cream, 0, -0.016, 0, j);
+    add(rbox(0.014, 0.009, 0.02, 0.0035), cream, -k * 0.004, -0.031, 0, j);
+    add(rbox(0.003, 0.02, 0.016, 0.0015), ink, -k * 0.005, -0.02, 0, j);   // rubber grip pad
+    j.rotation.z = k * 0.22;
+    return j;
+  });
+  arm[s] = { sh, el, rl, hd, jaws };
+});
+// neck gimbal and head
+const neck = new THREE.Group(); neck.position.set(0, 0.253, 0); jero.add(neck);
+add(new THREE.CylinderGeometry(0.046, 0.05, 0.01, 40), metal, 0, 0.0, 0, neck);           // pan turntable
+add(new THREE.CylinderGeometry(0.03, 0.034, 0.018, 32), ink, 0, 0.014, 0, neck);           // pan servo column
+add(new THREE.CylinderGeometry(0.012, 0.012, 0.1, 24).rotateZ(Math.PI / 2), metal, 0, 0.028, 0, neck);   // tilt axle
+[-1, 1].forEach((d) => add(rbox(0.01, 0.032, 0.036, 0.004), ink, d * 0.052, 0.03, 0, neck));   // tilt brackets
+const head = new THREE.Group(); head.position.set(0, 0.034, 0); neck.add(head);
+add(rbox(0.27, 0.205, 0.2, 0.075), cream, 0, 0.1, 0, head);
+add(rbox(0.225, 0.158, 0.02, 0.062), smoke, 0, 0.1, 0.091, head);
+const eyeM = new THREE.MeshStandardMaterial({ color: '#D9FFF8', emissive: '#7CF5E4', emissiveIntensity: 1.6 });
+const eyes = [-0.048, 0.048].map((x) => add(new THREE.CapsuleGeometry(0.019, 0.032, 8, 24), eyeM, x, 0.105, 0.103, head));
+eyes.forEach((e) => { e.scale.set(1, 1, 0.06); e.position.z = 0.1015; });
+const smile = add(new THREE.TorusGeometry(0.014, 0.0035, 8, 24, Math.PI), new THREE.MeshStandardMaterial({ color: C.orange, emissive: C.orange, emissiveIntensity: 0.8 }), 0, 0.058, 0.1015, head); smile.rotation.z = Math.PI; smile.scale.z = 0.15;
+[-1, 1].forEach((d) => { add(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 32).rotateZ(Math.PI / 2), orange, d * 0.142, 0.1, 0.02, head); add(new THREE.TorusGeometry(0.019, 0.003, 8, 32).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#7CF5E4', emissive: '#7CF5E4', emissiveIntensity: 1.2 }), d * 0.149, 0.1, 0.02, head); });
+const ant = new THREE.Group(); ant.position.set(0.075, 0.2, -0.03); head.add(ant);
+add(new THREE.CylinderGeometry(0.004, 0.005, 0.05, 8), metal, 0, 0.025, 0, ant); add(new THREE.SphereGeometry(0.013, 16, 12), orange, 0, 0.055, 0, ant);
+// this episode's EEG headset
+const hs = new THREE.Group(); hs.position.set(0, 0.1, -0.01); head.add(hs);
+add(new THREE.TorusGeometry(0.152, 0.01, 12, 48, Math.PI), gloss(C.cream, 0.3), 0, 0, 0, hs);
+const ledM = new THREE.MeshStandardMaterial({ color: C.teal, emissive: '#38E0CF', emissiveIntensity: 2 });
+[-55, -28, 0, 28, 55].forEach((a) => { const r = a * Math.PI / 180, p = new THREE.Group(); p.position.set(Math.sin(r) * 0.135, Math.cos(r) * 0.135, 0); p.rotation.z = -r; hs.add(p); add(rbox(0.032, 0.022, 0.04, 0.008), orange, 0, 0, 0, p); add(new THREE.SphereGeometry(0.007, 12, 8), ledM, 0, 0, 0.021, p); });
+window.pose = () => {};
+// the headset is a prop for the EEG episode only: hidden by default
+hs.visible = false;
+window.wear = (on) => { hs.visible = !!on; };
+// open (1) or close (0) a gripper
+window.grip = (side, open) => arm[side].jaws.forEach((j, i) => { j.rotation.z = (i ? 1 : -1) * (0.02 + 0.5 * open); });
+
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.2 }));
+floor.receiveShadow = true; scene.add(floor);
+scene.add(new THREE.HemisphereLight('#FFF1E2', '#E3A07C', 0.6));
+const key = new THREE.DirectionalLight('#FFF1E2', 2.6); key.position.set(-1.2, 2.2, 2.0); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0004;
+Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.0, bottom: -1.0, near: 0.5, far: 6 }); scene.add(key);
+const fill = new THREE.DirectionalLight('#FFE3CF', 0.6); fill.position.set(1.6, 1, 1.5); scene.add(fill);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 20); cam.position.set(0.55, 0.42, 1.25);
+const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 0.24, 0); ctl.enableDamping = true; ctl.minDistance = 0.6; ctl.maxDistance = 2.6;
+ctl.maxPolarAngle = Math.PI * 0.55; ctl.autoRotate = true; ctl.autoRotateSpeed = 1.2;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches; if (still) ctl.autoRotate = false;
+function size() { const w = cv.clientWidth, h = cv.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(cv);
+
+// ---- the 12 servos: channel, name, range in degrees, rest ----
+const SERVOS = [
+  { k: 'pan', n: 'Leher putar', min: -90, max: 90, rest: 0 },
+  { k: 'tilt', n: 'Leher angguk', min: -25, max: 25, rest: 0 },
+  { k: 'pitchL', n: 'Bahu kiri ayun', min: -60, max: 120, rest: 7 },
+  { k: 'pitchR', n: 'Bahu kanan ayun', min: -60, max: 120, rest: 7 },
+  { k: 'rollL', n: 'Bahu kiri angkat', min: -5, max: 150, rest: 3 },
+  { k: 'rollR', n: 'Bahu kanan angkat', min: -5, max: 150, rest: 3 },
+  { k: 'gripL', n: 'Capit kiri (%)', min: 0, max: 100, rest: 0 },
+  { k: 'gripR', n: 'Capit kanan (%)', min: 0, max: 100, rest: 0 },
+  { k: 'hipL', n: 'Pinggul kiri putar', min: -30, max: 30, rest: 0 },
+  { k: 'hipR', n: 'Pinggul kanan putar', min: -30, max: 30, rest: 0 },
+  { k: 'ankL', n: 'Pergelangan kaki kiri', min: -25, max: 25, rest: 0 },
+  { k: 'ankR', n: 'Pergelangan kaki kanan', min: -25, max: 25, rest: 0 },
+];
+const rest = () => Object.fromEntries(SERVOS.map((s) => [s.k, s.rest]));
+let manual = rest(), pose = rest(), anim = null, animT0 = 0;
+const box = document.getElementById('sliders');
+box.innerHTML = SERVOS.map((s, i) => `<div class="sv"><label for="s-${s.k}"><b>${i}</b>${s.n}</label><output id="o-${s.k}">${s.rest}°</output><input type="range" id="s-${s.k}" min="${s.min}" max="${s.max}" step="1" value="${s.rest}"></div>`).join('');
+const sl = Object.fromEntries(SERVOS.map((s) => [s.k, [document.getElementById('s-' + s.k), document.getElementById('o-' + s.k)]]));
+const unit = (k) => k.startsWith('grip') ? '%' : '°';
+SERVOS.forEach((s) => sl[s.k][0].addEventListener('input', (e) => { stopAnim(); manual[s.k] = +e.target.value; }));
+document.getElementById('b-reset').addEventListener('click', () => { stopAnim(); manual = rest(); });
+
+// ---- animations: each returns a full pose for time t (seconds) ----
+const S = Math.sin, sm = (u) => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
+const ANIMS = {
+  'Halo': { dur: 4, face: 'senang', f: (t) => { const w = sm(t / 0.5) * (1 - sm((t - 3.3) / 0.5)); return { ...rest(), rollR: 3 + w * (125 + 15 * S(t * 9)), pitchR: 7 + 15 * w, tilt: -8 * w, pan: 12 * w, gripR: w * (50 + 50 * S(t * 9)) }; } },
+  'Lihat sekeliling': { dur: 6, face: 'kaget', f: (t) => ({ ...rest(), pan: 70 * S(t * 1.05), tilt: 12 * S(t * 2.1), pitchL: 7 + 10 * S(t * 1.05), pitchR: 7 - 10 * S(t * 1.05), hipL: 8 * S(t * 1.05), hipR: 8 * S(t * 1.05) }) },
+  'Joget': { dur: 6, face: 'senang', f: (t) => { const b = t * 7; return { pan: 20 * S(b / 2), tilt: 10 * S(b), pitchL: 50 + 40 * S(b), pitchR: 50 - 40 * S(b), rollL: 30 + 25 * S(b / 2), rollR: 30 - 25 * S(b / 2), gripL: 50 + 50 * S(b), gripR: 50 - 50 * S(b), hipL: 18 * S(b / 2), hipR: 18 * S(b / 2), ankL: 12 * S(b / 2), ankR: 12 * S(b / 2) }; } },
+  'Jalan': { dur: 6, face: 'senang', f: (t) => { const p = t * 4; return { ...rest(), pan: 6 * S(p), ankL: 18 * S(p), ankR: 18 * S(p), hipL: 22 * S(p - 1.57), hipR: 22 * S(p - 1.57), pitchL: 7 + 25 * S(p - 1.57), pitchR: 7 - 25 * S(p - 1.57), rollL: 12, rollR: 12 }; } },
+  'Aha!': { dur: 3.5, face: 'aha', f: (t) => { const u = sm(t / 0.6) * (1 - sm((t - 2.8) / 0.6)); return { ...rest(), rollL: 3 + 135 * u, rollR: 3 + 135 * u, pitchL: 7 + 20 * u, pitchR: 7 + 20 * u, gripL: 100 * u, gripR: 100 * u, tilt: -18 * u, ankL: 4 * u * S(t * 18), ankR: -4 * u * S(t * 18) }; } },
+  'Tes semua servo': { dur: SERVOS.length * 1.4, face: 'senang', f: (t) => { const i = Math.min(SERVOS.length - 1, Math.floor(t / 1.4)), s = SERVOS[i], u = S((t - i * 1.4) / 1.4 * Math.PI * 2); const p = rest(); p[s.k] = u > 0 ? s.rest + (s.max - s.rest) * u * 0.9 : s.rest + (s.rest - s.min) * u * 0.9; return p; } },
+};
+const ab = document.getElementById('anims');
+ab.innerHTML = Object.keys(ANIMS).map((n) => `<button data-anim="${n}" aria-pressed="false">${n}</button>`).join('') + '<button id="b-stop">Berhenti</button>';
+const mode = document.getElementById('mode');
+function playAnim(n) { anim = n; animT0 = clock.getElapsedTime(); setFace(ANIMS[n].face); mode.textContent = `Memutar animasi “${n}”. Slider mengikuti; geser salah satu untuk kembali ke mode manual.`; ab.querySelectorAll('[data-anim]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.anim === n)); }
+function stopAnim() { if (anim) { manual = { ...pose }; anim = null; } mode.textContent = 'Mode manual: geser slider untuk menggerakkan servo.'; ab.querySelectorAll('[data-anim]').forEach((b) => b.setAttribute('aria-pressed', false)); }
+ab.querySelectorAll('[data-anim]').forEach((b) => b.addEventListener('click', () => playAnim(b.dataset.anim)));
+document.getElementById('b-stop').addEventListener('click', stopAnim);
+
+// ---- face and view buttons ----
+let face = 'senang';
+const eyeBase = eyes.map((e) => e.position.clone());
+function setFace(f) { face = f; document.querySelectorAll('[data-face]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.face === f)); }
+document.querySelectorAll('[data-face]').forEach((b) => b.addEventListener('click', () => setFace(b.dataset.face)));
+const bSpin = document.getElementById('b-spin'), bHs = document.getElementById('b-hs');
+bSpin.setAttribute('aria-pressed', ctl.autoRotate);
+bSpin.addEventListener('click', () => { ctl.autoRotate = !ctl.autoRotate; bSpin.setAttribute('aria-pressed', ctl.autoRotate); });
+bHs.addEventListener('click', () => { hs.visible = !hs.visible; bHs.setAttribute('aria-pressed', hs.visible); });
+
+// ---- apply a pose (degrees) to the joints ----
+const R = Math.PI / 180;
+function apply(p) {
+  neck.rotation.y = p.pan * R;
+  head.rotation.x = p.tilt * R + (face === 'ngantuk' ? 0.12 : 0);
+  arm.L.el.rotation.set(-p.pitchL * R, 0, 0); arm.R.el.rotation.set(-p.pitchR * R, 0, 0);
+  arm.L.rl.rotation.z = -p.rollL * R; arm.R.rl.rotation.z = p.rollR * R;
+  [['L', p.gripL], ['R', p.gripR]].forEach(([s, g]) => arm[s].jaws.forEach((j, i) => { j.rotation.z = (i ? 1 : -1) * (0.02 + 0.5 * g / 100); }));
+  leg.L.hp.rotation.y = p.hipL * R; leg.R.hp.rotation.y = p.hipR * R;
+  leg.L.kn.rotation.z = p.ankL * R; leg.R.kn.rotation.z = p.ankR * R;
+  const a = (p.ankL + p.ankR) / 2 * R;                       // tilting both ankles rocks the body onto one foot's edge
+  jero.rotation.z = -a; jero.position.y = 0.04 * Math.abs(Math.sin(a));
+}
+const clock = new THREE.Clock();
+function frame() {
+  const t = clock.getElapsedTime();
+  ctl.update();
+  let target = manual;
+  if (anim) { const A = ANIMS[anim], at = t - animT0; if (at > A.dur && anim !== 'Jalan' && anim !== 'Joget' && anim !== 'Lihat sekeliling') { pose = A.f(A.dur); stopAnim(); target = manual; } else target = A.f(at % A.dur); }
+  for (const s of SERVOS) {                                 // ease toward the target, like a real servo with limited speed
+    pose[s.k] += (target[s.k] - pose[s.k]) * (anim ? 0.35 : 0.2);
+    if (anim) { sl[s.k][0].value = Math.round(pose[s.k]); }
+    sl[s.k][1].textContent = Math.round(anim ? pose[s.k] : manual[s.k]) + unit(s.k);
+  }
+  apply(pose);
+  const blink = still ? 0 : Math.max(0, 1 - Math.abs((t % 4.2) - 4.0) / 0.1);
+  const sy = { senang: 1, kaget: 1.25, ngantuk: 0.28, aha: 1.15 }[face], sx = { senang: 1, kaget: 1.25, ngantuk: 1.1, aha: 1.15 }[face];
+  eyes.forEach((e, i) => { e.scale.set(sx, sy * (1 - 0.9 * blink), 0.06); e.position.y = eyeBase[i].y + (face === 'ngantuk' ? -0.012 : 0); });
+  smile.scale.set(face === 'kaget' ? 0.6 : face === 'aha' ? 1.4 : 1, face === 'kaget' ? 1.6 : 1, 0.15);
+  eyeM.emissiveIntensity = face === 'aha' ? 2.6 : 1.6;
+  ant.rotation.z = face === 'aha' && !still ? 0.18 * Math.sin(t * 12) : 0;
+  renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+size(); document.getElementById('load').remove(); frame();
+}
+</script>
+</body></html>
