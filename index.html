@@ -99,14 +99,14 @@ const leg = {};
   add(new THREE.TorusGeometry(0.023, 0.004, 10, 32).rotateX(Math.PI / 2), ink, d * 0.042, 0.0855, 0, jero);   // socket rim
   add(new THREE.CylinderGeometry(0.023, 0.023, 0.003, 32), ink, d * 0.042, 0.0862, 0, jero);                 // socket recess
   const hp = new THREE.Group(); hp.position.set(d * 0.042, 0.085, 0); jero.add(hp);
-  add(new THREE.CylinderGeometry(0.019, 0.019, 0.036, 32), cream, 0, -0.014, 0, hp);         // leg column
-  add(new THREE.TorusGeometry(0.0195, 0.003, 8, 32).rotateX(Math.PI / 2), teal, 0, -0.009, 0, hp);   // accent ring
-  add(rbox(0.036, 0.026, 0.042, 0.009), cream, 0, -0.04, 0, hp);                             // ankle servo housing
-  const kn = new THREE.Group(); kn.position.set(0, -0.052, 0); hp.add(kn);
-  add(new THREE.CylinderGeometry(0.01, 0.01, 0.004, 20).rotateX(Math.PI / 2), metal, 0, 0.011, 0.022, kn);   // ankle horn
+  add(new THREE.CylinderGeometry(0.019, 0.019, 0.018, 32), cream, 0, -0.005, 0, hp);         // leg column
+  add(new THREE.TorusGeometry(0.0195, 0.003, 8, 32).rotateX(Math.PI / 2), teal, 0, -0.002, 0, hp);   // accent ring
+  add(rbox(0.07, 0.034, 0.06, 0.012), cream, 0, -0.031, 0, hp);                               // ankle servo housing (fits a 9 g servo)
+  const kn = new THREE.Group(); kn.position.set(0, -0.049, 0); hp.add(kn);
+  add(new THREE.CylinderGeometry(0.011, 0.011, 0.004, 20).rotateX(Math.PI / 2), metal, 0, 0.018, 0.031, kn);   // ankle horn
   add(rbox(0.026, 0.01, 0.044, 0.004), ink, 0, -0.004, 0, kn);                               // foot mount
   add(rbox(0.08, 0.018, 0.12, 0.008), cream, 0, -0.018, 0.012, kn);                          // foot
-  add(rbox(0.082, 0.007, 0.122, 0.003), orange, 0, -0.03, 0.012, kn);                        // rubber sole
+  add(rbox(0.082, 0.007, 0.122, 0.003), orange, 0, -0.032, 0.012, kn);                       // rubber sole
   leg[s] = { hp, kn };
 });
 // body: a rounded pod, slightly narrower at the bottom
@@ -136,9 +136,9 @@ const arm = {};
   const hd = new THREE.Group(); hd.position.set(0, -0.076, 0); rl.add(hd);
   // a two-jaw gripper instead of a round hand
   add(new THREE.CylinderGeometry(0.015, 0.015, 0.01, 24), metal, 0, 0.004, 0, hd);
-  add(rbox(0.04, 0.02, 0.028, 0.008), orange, 0, -0.008, 0, hd);
+  add(rbox(0.052, 0.024, 0.048, 0.008), orange, 0, -0.01, 0, hd);
   const jaws = [-1, 1].map((k) => {
-    const j = new THREE.Group(); j.position.set(k * 0.013, -0.017, 0); hd.add(j);
+    const j = new THREE.Group(); j.position.set(k * 0.016, -0.022, 0); hd.add(j);
     add(rbox(0.009, 0.034, 0.02, 0.004), cream, 0, -0.016, 0, j);
     add(rbox(0.014, 0.009, 0.02, 0.0035), cream, -k * 0.004, -0.031, 0, j);
     add(rbox(0.003, 0.02, 0.016, 0.0015), ink, -k * 0.005, -0.02, 0, j);   // rubber grip pad
